@@ -47,6 +47,7 @@ const KEY='thebuilding.v1',CFG={wk:5,moWeeks:3,moDays:25,qMonths:2,yQuarters:3,c
 // CFG: minimum-day targets. wk = days per week, moWeeks/moDays = month, qMonths = months per quarter, yQuarters = quarters per year.
 const FN={1:'Open',2:'Train',3:'Edit & coach',4:'Money & aim',5:'Create',6:'Stream',7:'Life admin',8:'Weekly',9:'Earned rest',10:'Shutdown'};
 const LOW=['Editing','Discord replies','DMs','RL replay review','RL shooting with music'];
+const DG5=['Valorant','Rocket League','Editing','Scripting','Recording'],DGB=['Monetization work','Coaching work'];
 let n0=0;const I=(t,o)=>({id:'i'+(++n0),t,...o});
 const seed=()=>({floors:{
 1:[I('Work',{d:'wd'}),I('No scrolling',{d:'we'}),I('Morning walk',{d:'we'}),I('Compass read 1'),I('Eye health app booted (breaks every 20 min)'),I("Today's to-do list entered in my planning app")],
@@ -80,8 +81,9 @@ const N=d=>Math.min(d.e,CFG.cap);
 function clr(f,d){const L=items(f);if(!L.length)return false;
  if(f==8)return L.some(i=>d.done[i.id])||L.every(i=>wc(i.id)>=i.wk);
  const R=L.filter(i=>!i.skip);return R.length?R.every(i=>d.done[i.id]):L.some(i=>d.done[i.id])}
-const reached=d=>d.e>0&&Array.from({length:N(d)},(_,i)=>clr(i+1,d)).every(Boolean);
-const plus=d=>reached(d)&&clr(N(d)+1,d);
+const dgn=l=>l.filter(x=>d0.done['dg:'+x]);let d0;
+const reached=d=>d.dg?(d0=d,!!d.dge&&dgn(DG5).length>=d.dge):d.e>0&&Array.from({length:N(d)},(_,i)=>clr(i+1,d)).every(Boolean);
+const plus=d=>reached(d)&&(d.dg?dgn(DGB).length>0:clr(N(d)+1,d));
 const fin=d=>{d.r=reached(d);d.p=plus(d)};
 function tog(id){const d=D(),{i,f}=find(id),b=[reached(d),plus(d),clr(f,d)];
  if(d.done[id]){delete d.done[id];if(i.wk)wadd(id,-1)}else{d.done[id]=1;if(i.wk)wadd(id,1)}
@@ -91,8 +93,10 @@ function tog(id){const d=D(),{i,f}=find(id),b=[reached(d),plus(d),clr(f,d)];
  else if(!b[2]&&clr(f,d)&&f<n){const nx=items(f+1).find(x=>!x.skip&&!d.done[x.id]);d.notice={k:'step',f,t:nx?nx.t:''}}
  save();render()}
 // views
+function sec(f,d,lock,off,tag){return `<section class="card ${lock?'lock':off?'off':''}" id=fc${f}><h3>${f} · ${FN[f]} <span class=tag>${tag}</span></h3>${items(f).map(i=>{const dn=d.done[i.id];return `<label class="it ${dn?'on':''}"><input type=checkbox data-a=tog data-v=${i.id} ${dn?'checked':''} ${lock?'disabled':''}><span>${esc(i.t)}</span>${i.wk?`<span class=wkc>${wc(i.id)}/${i.wk}</span>`:''}<button class=x data-a=rm data-v=${i.id} title=Remove>×</button></label>${i.win?`<input type=text class=win data-a=win placeholder="One win from today" value="${esc(d.win||'')}">`:''}`}).join('')}</section>`}
 function vToday(d){
- if(!d.e)return `<div class=card><h2>What's your energy today?</h2><p class=mut>Pick 1 to 10. That number is how many floors are your goal. Seven is the most I'll ever ask for.</p><div class=en>${Array.from({length:10},(_,i)=>`<button data-a=en data-v=${i+1}>${i+1}</button>`).join('')}</div></div>`;
+ if(d.dg)return vDG(d);
+ if(!d.e)return `<div class=card><h2>What's your energy today?</h2><p class=mut>Pick 1 to 10. That number is how many floors are your goal. Seven is the most I'll ever ask for.</p><div class=en>${Array.from({length:10},(_,i)=>`<button data-a=en data-v=${i+1}>${i+1}</button>`).join('')}</div></div><div class=card><button data-a=dgon>Today is a disc golf day</button></div>`;
  const n=N(d),low=d.e<=4,cnt=Array.from({length:n},(_,i)=>clr(i+1,d)).filter(Boolean).length;
  let h=`<div class=card style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>Energy <b>${d.e}</b>. Goal: <b>${n} floor${n>1?'s':''}</b>. One more is optional.</span><button data-a=reen>Change energy</button></div>`;
  if(low){h+=`<div class=card><h2>Low-energy day</h2><p class=mut>Pick 2 easy things. Do those, then check floors as they happen. Still tired after? Nap, then re-rate.</p><div class=pks>${LOW.map(o=>`<button class="pk ${d.picks.includes(o)?'on':''}" data-a=pick data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>${d.picks.length==2?`<p>${d.picks.map(o=>`<label class=it style="border:0"><input type=checkbox data-a=pdone data-v="${esc(o)}" ${d.pdone[o]?'checked':''}><span>${esc(o)}</span></label>`).join('')}</p>`:''}<button data-a=reen>Nap done, retry</button></div>`}
@@ -101,9 +105,22 @@ function vToday(d){
  const tw=[10,9,8,7,6,5,4,3,2,1].map(f=>{const c=[clr(f,d)?'on':'',f==n?'goal':f==n+1?'plus':'',(f<=8&&f>n+1)||(f==9&&!d.r)?'off':''].join(' ');return `<div class="fl ${c}" data-a=go data-v=${f}><b>${f}</b><i></i><i></i><i></i><i></i></div>`}).join('');
  h+=`<div class=grid><div><div class="sky ${d.p?'sun':d.r?'dusk':''}"><div class=orb></div><div class=tower>${tw}</div><div class=ground></div></div><span class=chip>${d.p?'Sunset earned':d.r?'Required output reached':cnt+' of '+n+' floors'}</span></div><div>`;
  for(let f=1;f<=10;f++){const lock=f==9&&!d.r,off=f>n+1&&f<=8,tag=lock?'unlocks at floor '+n:clr(f,d)?'cleared':f==n?'goal floor':f==n+1?'optional +1':off?'not today':'';
-  h+=`<section class="card ${lock?'lock':off?'off':''}" id=fc${f}><h3>${f} · ${FN[f]} <span class=tag>${tag}</span></h3>${items(f).map(i=>{const dn=d.done[i.id];return `<label class="it ${dn?'on':''}"><input type=checkbox data-a=tog data-v=${i.id} ${dn?'checked':''} ${lock?'disabled':''}><span>${esc(i.t)}</span>${i.wk?`<span class=wkc>${wc(i.id)}/${i.wk}</span>`:''}<button class=x data-a=rm data-v=${i.id} title=Remove>×</button></label>${i.win?`<input type=text class=win data-a=win placeholder="One win from today" value="${esc(d.win||'')}">`:''}`}).join('')}</section>`}
+  h+=sec(f,d,lock,off,tag)}
  h+=`<div class=card><div class=add><input type=text id=qa placeholder="Add to a floor…"><select id=qf>${Object.keys(FN).map(f=>`<option value=${f}>${f} · ${FN[f]}</option>`).join('')}</select><button data-a=add>Add</button></div></div></div></div>`;
  return h}
+
+function vDG(d){d0=d;const f5=dgn(DG5).length,n=d.dge,bon=dgn(DGB).length>0,
+ top=`<div class=card style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>Disc golf day</b>${n?`. Recovery energy <b>${n}</b>: clear ${n} of 5, then one bonus.`:''}</span><button data-a=dgoff>Not a disc golf day</button></div>`;
+ if(!d.fed)return top+`<div class=card><h2>First: recovery</h2><label class=it style="border:0"><input type=checkbox data-a=fed><span>Ate and got fluids in</span></label></div>`;
+ if(!n)return top+`<div class=card><h2>Energy now?</h2><p class=mut>1 to 5.</p><div class=en>${[1,2,3,4,5].map(i=>`<button data-a=dge data-v=${i}>${i}</button>`).join('')}</div></div>`;
+ const row=x=>`<label class="it ${d.done['dg:'+x]?'on':''}"><input type=checkbox data-a=dgtog data-v="${esc(x)}" ${d.done['dg:'+x]?'checked':''}><span>${esc(x)}</span></label>`;
+ const nt=d.notice?`<div class="card note"><p><b>${d.notice.k=='plus'?"You've surpassed your limits, and you have earned the sunset. Rest easy, king.":"You reached your required output. You've done enough for today."}</b></p>${d.notice.k=='reached'?"<p class=mut>That's a ceiling, not a quota. One bonus (monetization or coaching) opens your rest.</p>":''}<button data-a=dis>Got it</button></div>`:'';
+ const tw=[10,9,8,7,6,5,4,3,2,1].map(f=>{const lit=f==1||f==10?clr(f,d):f==9?clr(9,d):f==8?false:f==7?bon:(f-1)<=f5;
+  const c=[lit?'on':'',f>=2&&f<=6&&f==n+1?'goal':f==7?'plus':'',f==8||(f==9&&!d.p)?'off':''].join(' ');return `<div class="fl ${c}" data-a=go data-v=${f}><b>${f}</b><i></i><i></i><i></i><i></i></div>`}).join('');
+ return top+nt+`<div class=grid><div><div class="sky ${d.p?'sun':d.r?'dusk':''}"><div class=orb></div><div class=tower>${tw}</div><div class=ground></div></div><span class=chip>${d.p?'Sunset earned':d.r?'Required output reached':f5+' of '+n}</span></div><div>`
+ +sec(1,d,false,false,clr(1,d)?'cleared':'')
+ +`<section class=card id=fc2><h3>Recovery work <span class=tag>${f5} of ${n}</span></h3>${DG5.map(row).join('')}<h3 style="margin-top:10px">Bonus: one of these <span class=tag>${bon?'cleared':''}</span></h3>${DGB.map(row).join('')}</section>`
+ +sec(9,d,!d.p,false,d.p?(clr(9,d)?'cleared':''):'unlocks after the bonus')+sec(10,d,false,false,clr(10,d)?'cleared':'')+`</div></div>`}
 const bar=(l,v,m,s)=>`<div class=card><b>${l}</b> <span class=mut>${v} of ${m}</span><div class=bar><div style="width:${Math.min(100,v/m*100)}%"></div></div>${s?`<span class=mut>${s}</span>`:''}</div>`;
 const hit=k=>!!(S.days[k]&&S.days[k].r);
 const wd=m=>{let c=0;for(let i=0;i<7;i++){const x=new Date(m);x.setDate(x.getDate()+i);if(hit(dk(x)))c++}return c};
@@ -130,10 +147,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,.fl');if(
  else if(a=='ladd'){const inp=app.querySelector(`input[data-p="${b.dataset.p}"]`),t=inp.value.trim();if(!t)return;P(b.dataset.p).push(t)}
  else if(a=='ldel'){P(b.dataset.p).splice(+v,1)}
  else if(a=='exp'){const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='the-building-backup.json';l.click();return}
+ else if(a=='dgon'){d.dg=true;d.e=0;d.notice=null;const g=S.floors[8].find(x=>/disc golf/i.test(x.t));if(g&&!d.done[g.id]){d.done[g.id]=1;wadd(g.id,1);d.dgid=g.id}}
+ else if(a=='dgoff'){d.dg=false;d.fed=false;d.dge=0;d.notice=null;if(d.dgid&&d.done[d.dgid]){delete d.done[d.dgid];wadd(d.dgid,-1)}d.dgid=null;fin(d)}
+ else if(a=='dge'){d.dge=+v;fin(d)}
  else return;
  save();render()});
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset.a;if(a=='tog')tog(t.dataset.v);
  else if(a=='pdone'){const d=D();d.pdone[t.dataset.v]=t.checked;save();render()}
+ else if(a=='fed'){D().fed=t.checked;save();render()}
+ else if(a=='dgtog'){const d=D(),k='dg:'+t.dataset.v,b=[reached(d),plus(d)];if(d.done[k])delete d.done[k];else d.done[k]=1;fin(d);
+  if(!b[1]&&d.p)d.notice={k:'plus'};else if(!b[0]&&d.r)d.notice={k:'reached'};save();render()}
  else if(a=='win'){D().win=t.value;save()}});
 document.addEventListener('keydown',e=>{if(e.key!='Enter')return;if(e.target.id=='qa')addItem();else if(e.target.dataset&&e.target.dataset.p){const b=app.querySelector(`button[data-a=ladd][data-p="${e.target.dataset.p}"]`);if(b)b.click()}});
 render();
