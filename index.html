@@ -35,11 +35,12 @@ section.card.off{opacity:.55}section.card.lock{opacity:.5}
 .it span{flex:1}.it.on span{color:var(--mut);text-decoration:line-through}
 .it input[type=checkbox]{width:20px;height:20px;accent-color:#F8C8DC}
 .x{border:0;background:none;color:var(--mut);padding:0 6px}.wkc{font-size:13px;color:var(--pink);background:none;border:0;cursor:pointer}
-input[type=text],select{background:#0e1328;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+input[type=text],input[type=number],select{background:#0e1328;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
 .win{width:100%;margin:2px 0 6px}.add{display:flex;gap:6px;flex-wrap:wrap}.add input{flex:1;min-width:160px}
 .bar{height:10px;background:#0e1328;border-radius:6px;overflow:hidden;margin:4px 0 2px}.bar>div{height:100%;background:var(--pink)}
 .pks{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .line{font:italic 17px Georgia,serif;margin:0 0 12px;color:#ffe5ef}
+button:disabled{opacity:.4;cursor:default}.srow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0;padding-top:6px;border-top:1px solid #222b57}.srow input[type=text]{flex:1;min-width:150px}.num{width:62px}.cfg{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:6px 0}.cfg input{width:72px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><div id="app"></div>
 <script>
@@ -66,19 +67,20 @@ goals:['Through Mar 31, 2027: coaching and video production come first. Streamin
 other:{rem:['Drink water','Return the keyboard','Thumbnails on new edits','Vessi shoes for Dad','Ortho consult Mon Dec 14, 3:30 pm','Pop reset tutorial posts by Dec 20 (sales-psychology hook)'],
 plans:['Streaming tripwire: if I average about 20 Twitch viewers, stream more. Test YouTube-only streams in Q1.','Videos: ballchasing replay reviews with my coaching link in the description, plus shorts cut from each. Old edits can be reposted as improved uploads, labeled as reposts.','Ko-fi launches lean with 3 or 4 tiers.'],
 parked:['One-student-a-month saga (about Q2 2027)','Posted stream schedule (Q2 2027)','Ko-fi bundles, seasonal bundles, member discounts (until I have clients)']}});
-let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.floors)S=seed();
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.floors)S=seed();Object.assign(CFG,S.cfg||{});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tab='today';const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=x=>String(x).padStart(2,'0'),dk=t=>t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+let vd=dk(new Date());const vdate=()=>new Date(vd+'T12:00:00');
 const mon=t=>{const x=new Date(t);x.setHours(12);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
-const D=()=>{const k=dk(new Date());return S.days[k]||(S.days[k]={e:0,done:{},picks:[],pdone:{},win:''})};
-const wkey=()=>dk(mon(new Date())),wc=id=>((S.weekly[wkey()]||{})[id])||0;
+const D=()=>{const k=vd;return S.days[k]||(S.days[k]={e:0,done:{},picks:[],pdone:{},win:''})};
+const wkey=()=>dk(mon(vdate())),wc=id=>((S.weekly[wkey()]||{})[id])||0;
 const wadd=(id,v)=>{const w=S.weekly[wkey()]=S.weekly[wkey()]||{};w[id]=Math.max(0,(w[id]||0)+v)};
-const items=f=>{const we=[0,6].includes(new Date().getDay());return S.floors[f].filter(i=>!i.d||i.d===(we?'we':'wd'))};
-const find=id=>{for(const f in S.floors){const i=S.floors[f].find(x=>x.id==id);if(i)return{i,f:+f}}};
+const items=f=>{const d=D(),we=[0,6].includes(vdate().getDay());return S.floors[f].filter(i=>(!i.d||i.d===(we?'we':'wd'))&&!(d.skip||{})[i.id]).concat((d.extra||[]).filter(x=>x.f==f))};
+const find=id=>{for(const f in S.floors){const i=S.floors[f].find(x=>x.id==id);if(i)return{i,f:+f}}const x=(D().extra||[]).find(y=>y.id==id);if(x)return{i:x,f:+x.f}};
 const N=d=>Math.min(d.e,CFG.cap);
-function clr(f,d){const L=items(f);if(!L.length)return false;
+function clr(f,d){const L=items(f);if(!L.length)return true;
  if(f==8)return L.some(i=>d.done[i.id])||L.every(i=>wc(i.id)>=i.wk);
  const R=L.filter(i=>!i.skip);return R.length?R.every(i=>d.done[i.id]):L.some(i=>d.done[i.id])}
 const dgn=l=>l.filter(x=>d0.done['dg:'+x]);let d0;
@@ -93,7 +95,7 @@ function tog(id){const d=D(),{i,f}=find(id),b=[reached(d),plus(d),clr(f,d)];
  else if(!b[2]&&clr(f,d)&&f<n){const nx=items(f+1).find(x=>!x.skip&&!d.done[x.id]);d.notice={k:'step',f,t:nx?nx.t:''}}
  save();render()}
 // views
-function sec(f,d,lock,off,tag){return `<section class="card ${lock?'lock':off?'off':''}" id=fc${f}><h3>${f} · ${FN[f]} <span class=tag>${tag}</span></h3>${items(f).map(i=>{const dn=d.done[i.id];return `<label class="it ${dn?'on':''}"><input type=checkbox data-a=tog data-v=${i.id} ${dn?'checked':''} ${lock?'disabled':''}><span>${esc(i.t)}</span>${i.wk?`<span class=wkc>${wc(i.id)}/${i.wk}</span>`:''}<button class=x data-a=rm data-v=${i.id} title=Remove>×</button></label>${i.win?`<input type=text class=win data-a=win placeholder="One win from today" value="${esc(d.win||'')}">`:''}`}).join('')}</section>`}
+function sec(f,d,lock,off,tag){return `<section class="card ${lock?'lock':off?'off':''}" id=fc${f}><h3>${f} · ${FN[f]} <span class=tag>${tag}</span></h3>${items(f).map(i=>{const dn=d.done[i.id];return `<label class="it ${dn?'on':''}"><input type=checkbox data-a=tog data-v=${i.id} ${dn?'checked':''} ${lock?'disabled':''}><span>${esc(i.t)}</span>${i.wk?`<span class=wkc>${wc(i.id)}/${i.wk}</span>`:''}${i.id[0]=='x'?'<button class=x data-a=xrm data-v='+i.id+' title=Remove>×</button>':'<button class=x data-a=skip data-v='+i.id+' title="Skip today">skip</button>'}</label>${i.win?`<input type=text class=win data-a=win placeholder="One win from today" value="${esc(d.win||'')}">`:''}`}).join('')}</section>`}
 function vToday(d){
  if(d.dg)return vDG(d);
  if(!d.e)return `<div class=card><h2>What's your energy today?</h2><p class=mut>Pick 1 to 10. That number is how many floors are your goal. Seven is the most I'll ever ask for.</p><div class=en>${Array.from({length:10},(_,i)=>`<button data-a=en data-v=${i+1}>${i+1}</button>`).join('')}</div></div><div class=card><button data-a=dgon>Today is a disc golf day</button></div>`;
@@ -106,7 +108,7 @@ function vToday(d){
  h+=`<div class=grid><div><div class="sky ${d.p?'sun':d.r?'dusk':''}"><div class=orb></div><div class=tower>${tw}</div><div class=ground></div></div><span class=chip>${d.p?'Sunset earned':d.r?'Required output reached':cnt+' of '+n+' floors'}</span></div><div>`;
  for(let f=1;f<=10;f++){const lock=f==9&&!d.r,off=f>n+1&&f<=8,tag=lock?'unlocks at floor '+n:clr(f,d)?'cleared':f==n?'goal floor':f==n+1?'optional +1':off?'not today':'';
   h+=sec(f,d,lock,off,tag)}
- h+=`<div class=card><div class=add><input type=text id=qa placeholder="Add to a floor…"><select id=qf>${Object.keys(FN).map(f=>`<option value=${f}>${f} · ${FN[f]}</option>`).join('')}</select><button data-a=add>Add</button></div></div></div></div>`;
+ h+=skipped(d)+`<div class=card><div class=add><input type=text id=qa placeholder="Add to a floor…"><select id=qf>${Object.keys(FN).map(f=>`<option value=${f}>${f} · ${FN[f]}</option>`).join('')}</select><label class=mut><input type=checkbox id=qt> just today</label><button data-a=add>Add</button></div></div></div></div>`;
  return h}
 
 function vDG(d){d0=d;const f5=dgn(DG5).length,n=d.dge,bon=dgn(DGB).length>0,
@@ -121,6 +123,12 @@ function vDG(d){d0=d;const f5=dgn(DG5).length,n=d.dge,bon=dgn(DGB).length>0,
  +sec(1,d,false,false,clr(1,d)?'cleared':'')
  +`<section class=card id=fc2><h3>Recovery work <span class=tag>${f5} of ${n}</span></h3>${DG5.map(row).join('')}<h3 style="margin-top:10px">Bonus: one of these <span class=tag>${bon?'cleared':''}</span></h3>${DGB.map(row).join('')}</section>`
  +sec(9,d,!d.p,false,d.p?(clr(9,d)?'cleared':''):'unlocks after the bonus')+sec(10,d,false,false,clr(10,d)?'cleared':'')+`</div></div>`}
+
+function skipped(d){const k=Object.keys(d.skip||{});if(!k.length)return '';return `<div class=card><span class=mut>Skipped today:</span> ${k.map(id=>{const r=find(id);return r?`<button data-a=unskip data-v=${id}>${esc(r.i.t)} ↺</button> `:''}).join('')}</div>`}
+function vSettings(){
+ let h=`<p class=mut>Defaults live here and apply to every day from now on. For just one day, use "skip" or "just today" on the Today screen.</p><div class=card><h3>Numbers</h3>`+[['cap','Most floors I ever ask for (max 7)'],['wk','Days for a good week'],['moWeeks','Good weeks for a good month'],['moDays','Days in a good month (about)'],['qMonths','Good months for a good quarter'],['yQuarters','Good quarters for a good year']].map(([k,l])=>`<label class=cfg><span>${l}</span><input type=number min=1 data-a=cfg data-v=${k} value=${CFG[k]}></label>`).join('')+`</div>`;
+ for(let f=1;f<=10;f++)h+=`<div class=card><h3>${f} · ${FN[f]}</h3>${S.floors[f].map(i=>`<div class=srow><input type=text data-a=sx data-k=t data-v=${i.id} value="${esc(i.t)}"><select data-a=sx data-k=d data-v=${i.id}>${[['','Every day'],['wd','Weekdays'],['we','Weekends']].map(([v,l])=>`<option value="${v}" ${(i.d||'')==v?'selected':''}>${l}</option>`).join('')}</select><input type=number min=0 class=num title="Times per week (0 = daily item)" data-a=sx data-k=wk data-v=${i.id} value="${i.wk||0}"><label class=mut><input type=checkbox data-a=sx data-k=skip data-v=${i.id} ${i.skip?'checked':''}> optional</label><select data-a=sx data-k=f data-v=${i.id}>${Object.keys(FN).map(g=>`<option value=${g} ${g==f?'selected':''}>Floor ${g}</option>`).join('')}</select><button class=x data-a=sdel data-v=${i.id} title="Delete">×</button></div>`).join('')}</div>`;
+ return h+`<p class=mut>Times per week: 0 means a normal daily item. Optional means it never blocks a floor.</p>`}
 const bar=(l,v,m,s)=>`<div class=card><b>${l}</b> <span class=mut>${v} of ${m}</span><div class=bar><div style="width:${Math.min(100,v/m*100)}%"></div></div>${s?`<span class=mut>${s}</span>`:''}</div>`;
 const hit=k=>!!(S.days[k]&&S.days[k].r);
 const wd=m=>{let c=0;for(let i=0;i<7;i++){const x=new Date(m);x.setDate(x.getDate()+i);if(hit(dk(x)))c++}return c};
@@ -134,15 +142,21 @@ function vLonger(){const t=new Date(),y=t.getFullYear(),m=t.getMonth(),q=Math.fl
 function list(path,arr,ph){return `<div class=card>${arr.map((s,i)=>`<div class=it><span>${esc(s)}</span><button class=x data-a=ldel data-p=${path} data-v=${i}>×</button></div>`).join('')}<div class=add style="margin-top:8px"><input type=text data-p=${path} placeholder="${ph}"><button data-a=ladd data-p=${path}>Add</button></div></div>`}
 const vCompass=()=>`<h2>Daily lines</h2><p class=mut>The first line shows on Today.</p>${list('compass.lines',S.compass.lines,'Add a line')}<h2>Long-term goals</h2>${list('compass.goals',S.compass.goals,'Add a goal')}`;
 const vOther=()=>`<h2>Reminders</h2>${list('other.rem',S.other.rem,'Add a reminder')}<h2>Plans and rules</h2>${list('other.plans',S.other.plans,'Add')}<h2>Parked</h2>${list('other.parked',S.other.parked,'Add')}<div class=card><button data-a=exp>Download backup</button></div>`;
-function render(){const d=D(),T={today:'Today',longer:'Longer',compass:'Compass',other:'Other'};
- app.innerHTML=`<h1>The Building</h1><p class=dt>${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p><nav>${Object.keys(T).map(k=>`<button data-a=tab data-v=${k} class="${tab==k?'on':''}">${T[k]}</button>`).join('')}</nav>`+(tab=='today'?vToday(d):tab=='longer'?vLonger():tab=='compass'?vCompass():vOther())}
+function render(){const d=D(),T={today:'Today',longer:'Longer',compass:'Compass',settings:'Settings',other:'Other'};
+ app.innerHTML=`<h1>The Building</h1><p class=dt>${(tab=='today'?vdate():new Date()).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p><nav>${Object.keys(T).map(k=>`<button data-a=tab data-v=${k} class="${tab==k?'on':''}">${T[k]}</button>`).join('')}</nav>`+(tab=='today'?`<div class=add style="margin:0 0 10px"><button data-a=prevd>◀</button><button data-a=tod>Today</button><button data-a=nextd ${vd==dk(new Date())?'disabled':''}>▶</button><span class=mut>${vd==dk(new Date())?'':'Editing a past day'}</span></div>`:'')+(tab=='today'?vToday(d):tab=='longer'?vLonger():tab=='compass'?vCompass():tab=='settings'?vSettings():vOther())}
 const P=p=>{const s=p.split('.');return S[s[0]][s[1]]};
-function addItem(){const t=document.getElementById('qa').value.trim();if(!t)return;S.floors[document.getElementById('qf').value].push({id:'c'+Date.now(),t});save();render()}
+function addItem(){const t=document.getElementById('qa').value.trim();if(!t)return;const f=document.getElementById('qf').value;if(document.getElementById('qt').checked){const d=D();(d.extra=d.extra||[]).push({id:'x'+Date.now(),t,f:+f})}else S.floors[f].push({id:'c'+Date.now(),t});save();render()}
 document.addEventListener('click',e=>{const b=e.target.closest('button,.fl');if(!b)return;const a=b.dataset.a,v=b.dataset.v,d=D();
  if(a=='tab'){tab=v}else if(a=='en'){d.e=+v;fin(d);d.notice=null}else if(a=='reen'){d.e=0;d.notice=null}
  else if(a=='pick'){const i=d.picks.indexOf(v);if(i>=0)d.picks.splice(i,1);else{if(d.picks.length>=2)d.picks.shift();d.picks.push(v)}}
  else if(a=='dis'){d.notice=null}else if(a=='go'){const el=document.getElementById('fc'+v);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
- else if(a=='rm'){const r=find(v);S.floors[r.f]=S.floors[r.f].filter(x=>x.id!=v);fin(d)}
+ else if(a=='skip'){d.skip=d.skip||{};d.skip[v]=1;fin(d)}
+ else if(a=='unskip'){delete d.skip[v];fin(d)}
+ else if(a=='xrm'){d.extra=d.extra.filter(x=>x.id!=v);delete d.done[v];fin(d)}
+ else if(a=='sdel'){for(const f in S.floors)S.floors[f]=S.floors[f].filter(x=>x.id!=v);fin(d)}
+ else if(a=='prevd'){const x=vdate();x.setDate(x.getDate()-1);vd=dk(x)}
+ else if(a=='nextd'){const x=vdate();x.setDate(x.getDate()+1);if(dk(x)<=dk(new Date()))vd=dk(x)}
+ else if(a=='tod'){vd=dk(new Date())}
  else if(a=='add'){addItem();return}
  else if(a=='ladd'){const inp=app.querySelector(`input[data-p="${b.dataset.p}"]`),t=inp.value.trim();if(!t)return;P(b.dataset.p).push(t)}
  else if(a=='ldel'){P(b.dataset.p).splice(+v,1)}
@@ -154,6 +168,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,.fl');if(
  save();render()});
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset.a;if(a=='tog')tog(t.dataset.v);
  else if(a=='pdone'){const d=D();d.pdone[t.dataset.v]=t.checked;save();render()}
+ else if(a=='sx'){let it,fl;for(const f in S.floors){const x=S.floors[f].find(y=>y.id==t.dataset.v);if(x){it=x;fl=f}}
+  if(it){const k=t.dataset.k;
+   if(k=='t')it.t=t.value.trim()||it.t;
+   else if(k=='d'){if(t.value)it.d=t.value;else delete it.d}
+   else if(k=='wk'){const n=+t.value;if(n>0)it.wk=n;else delete it.wk}
+   else if(k=='skip'){if(t.checked)it.skip=1;else delete it.skip}
+   else if(k=='f'&&t.value!=fl){S.floors[fl]=S.floors[fl].filter(y=>y!==it);S.floors[t.value].push(it)}
+   fin(D());save();render()}}
+ else if(a=='cfg'){const k=t.dataset.v;let n=Math.max(1,+t.value||1);if(k=='cap')n=Math.min(7,n);CFG[k]=n;S.cfg=Object.assign({},CFG);fin(D());save();render()}
  else if(a=='fed'){D().fed=t.checked;save();render()}
  else if(a=='dgtog'){const d=D(),k='dg:'+t.dataset.v,b=[reached(d),plus(d)];if(d.done[k])delete d.done[k];else d.done[k]=1;fin(d);
   if(!b[1]&&d.p)d.notice={k:'plus'};else if(!b[0]&&d.r)d.notice={k:'reached'};save();render()}
